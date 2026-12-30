@@ -42,6 +42,7 @@ from qqa.problems.qubo import (
     MaxCutInstance,
     MaximumIndependentSet,
     MaximumIndependentSetInstance,
+    SparseQUBOProblem,
 )
 from qqa.problems.spin import (
     BinaryPerceptron,
@@ -62,6 +63,7 @@ from qqa.problems.user import (
 __all__ = [
     "COProblem",
     "QUBOProblem",
+    "SparseQUBOProblem",
     "SpinProblem",
     "MaximumIndependentSet",
     "MaximumIndependentSetInstance",

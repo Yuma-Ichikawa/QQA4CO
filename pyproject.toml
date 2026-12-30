@@ -132,6 +132,11 @@ Paper = "https://openreview.net/forum?id=9EfBeXaXf0"
 "CPRA paper" = "https://openreview.net/forum?id=ix33zd5zCw"
 "Live Demo" = "https://parallelquasiquantum4co.streamlit.app/"
 
+# Compiles qqa._native when QQA_BUILD_NATIVE=1. The default wheel stays pure Python.
+[tool.hatch.build.hooks.custom]
+path = "hatch_build.py"
+dependencies = ["setuptools>=77"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/qqa"]
 
@@ -154,7 +159,18 @@ include = [
     "/LICENSE",
     "/CHANGELOG.md",
     "/pyproject.toml",
+    "/hatch_build.py",
+    "/native",
 ]
+
+[tool.cibuildwheel]
+build = "cp310-* cp311-* cp312-* cp313-* cp314-*"
+skip = "*-musllinux* *-win32 *-manylinux_i686"
+environment = { QQA_BUILD_NATIVE = "1" }
+# The kernel is tested without PyTorch, which some targets do not provide.
+test-command = "python {project}/scripts/check_native.py"
+before-test = "python -m pip install numpy"
+test-requires = []
 
 [dependency-groups]
 dev = [

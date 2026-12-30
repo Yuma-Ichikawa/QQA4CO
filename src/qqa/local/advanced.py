@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import torch
 
 from qqa.compile import SparseQUBO
-from qqa.local.sparse_qubo import sparse_qubo_descent
+from qqa.local.sparse_qubo import _adjacency, sparse_qubo_descent
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,14 +35,22 @@ def tabu_search(
     best_value = current_value
     tabu_until = torch.zeros(qubo.num_variables, dtype=torch.long, device=current.device)
     moves = 0
+    # One full evaluation up front. Each move then updates its neighbours only.
+    delta = qubo.flip_delta(current)
+    offsets, neighbours, weights = _adjacency(qubo)
     for step in range(iterations):
-        delta = qubo.flip_delta(current)
         candidate_values = current_value + delta
         admissible = (tabu_until <= step) | (candidate_values < best_value - 1e-12)
         if not bool(admissible.any()):
             break
         ranked = candidate_values.masked_fill(~admissible, torch.inf)
         index = int(torch.argmin(ranked).item())
+        direction = 1.0 - 2.0 * current[index]
+        start, stop = int(offsets[index].item()), int(offsets[index + 1].item())
+        adjacent = neighbours[start:stop]
+        if adjacent.numel():
+            delta[adjacent] += (1.0 - 2.0 * current[adjacent]) * weights[start:stop] * direction
+        delta[index] = -delta[index]
         current[index] = 1 - current[index]
         current_value = float(candidate_values[index].item())
         tabu_until[index] = step + tenure
