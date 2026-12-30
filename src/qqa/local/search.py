@@ -292,6 +292,8 @@ def search_qubo(
                 return_population=True,
                 time_limit=max(0.05, deadline - perf_counter()),
             )
+            if found.final_population is None:
+                raise RuntimeError("QQA returned no population.")
             population = (found.final_population.reshape(-1, n) > 0.5).cpu()
             energies = qubo.to("cpu").energy(population.to(qubo.linear.dtype))
             order = torch.argsort(energies)[: 2 * threads].tolist()
