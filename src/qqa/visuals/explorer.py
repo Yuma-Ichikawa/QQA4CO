@@ -33,7 +33,7 @@ def decision_explorer(result: Any, model: ModelIR | None = None) -> list[dict[st
     """Return JSON-ready stability and one-coordinate counterfactual records."""
     if result.solution is None:
         raise ValueError("Decision exploration requires a primal solution.")
-    solution = result.solution.detach().to(torch.float64).reshape(-1)
+    solution = result.solution.detach().cpu().to(torch.float64).reshape(-1)
     archive = getattr(result, "archive", None)
     archive_solutions = None if archive is None else archive.solutions()
     if archive_solutions is not None:

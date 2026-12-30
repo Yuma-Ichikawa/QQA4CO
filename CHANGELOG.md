@@ -6,8 +6,26 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `qqa.search_qubo` searches any QUBO for a fixed wall-clock budget. CPU threads combine
+  annealing starts, tabu search and recombination of elite solutions, and QQA populations can
+  run beside them on an accelerator. It reports progress, accepts known starts and can be
+  stopped early. The default `qqa.solve` route is unchanged and remains pure QQA.
+- An optional compiled kernel, `qqa._native`, for that search. Releases now include platform
+  wheels next to the pure Python wheel, which every other platform keeps using. Source builds
+  compile it when `QQA_BUILD_NATIVE=1`.
+- `qqa.SparseQUBOProblem` turns a `SparseQUBO` into a problem for `qqa.anneal` and uses one dense
+  matrix product when most pairs interact.
+
 ### Fixed
 
+- `qqa.solve` with its default `device="auto"` failed on Apple silicon, because telemetry,
+  archives and constraint handling used double precision, which Metal does not provide.
+- `device="auto"` no longer separates a problem from tensors that were built on another device.
+  Spin-glass and knapsack problems created on the CPU failed on machines with a GPU.
+- `tabu_search` recomputed every flip energy after each move. It now updates the neighbours of
+  the flipped variable.
 - Revalidate the exact member set, complete checksum map, JSON payloads,
   portability rules, and result status when opening result packages; reject
   malformed checkpoint schemas and tensor checksum records before loading.

@@ -41,6 +41,42 @@ def _build_pad_mask(
     return mask
 
 
+class SparseQUBOProblem(QUBOProblem):
+    """Any QUBO given as a :class:`~qqa.compile.SparseQUBO`.
+
+    Sparse models use the edge kernels. Models with more than ``dense_threshold`` of all pairs
+    evaluate one dense matrix product instead, which is several times faster on accelerators.
+    """
+
+    def __init__(
+        self,
+        qubo: SparseQUBO,
+        device: str | torch.device | None = None,
+        *,
+        dense_threshold: float = 0.1,
+    ):
+        super().__init__()
+        self.sparse_qubo = qubo if device is None else qubo.to(device, torch.float32)
+        self.device = self.sparse_qubo.linear.device
+        self.num_nodes = qubo.num_variables
+        self.relaxation = BinaryRelaxation()
+        self._coupling: torch.Tensor | None = None
+        if qubo.density > dense_threshold:
+            self._coupling = self.sparse_qubo.to_dense().fill_diagonal_(0.0)
+
+    def generate_qubo_matrix(self) -> torch.Tensor:
+        return self.sparse_qubo.to_dense()
+
+    def loss_fn(self, x: torch.Tensor) -> torch.Tensor:
+        if self._coupling is None:
+            return self.sparse_qubo.accelerated_energy(
+                x, implementation=getattr(self, "sparse_kernel", "auto")
+            )
+        coupling = self._coupling.to(x)
+        field = self.sparse_qubo.linear.to(x) + x @ coupling
+        return (field * x).sum(dim=-1) + self.sparse_qubo.constant
+
+
 class MaximumIndependentSet(QUBOProblem):
     """MIS as a QUBO: ``diag(-1)`` with ``penalty`` on each edge.
 

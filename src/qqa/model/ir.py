@@ -16,6 +16,8 @@ from urllib.parse import urlsplit
 
 import torch
 
+from qqa.utils import wide_dtype
+
 
 class VariableDomain(str, Enum):
     BINARY = "binary"
@@ -575,7 +577,7 @@ class ModelIR:
         values = self._validate_values(values)
         if values.is_complex():
             raise TypeError("ModelIR values must use a real numeric tensor dtype.")
-        work = values if values.is_floating_point() else values.to(torch.float64)
+        work = values if values.is_floating_point() else values.to(wide_dtype(values.device))
         structured = self.structured_block
         batch_shape = (
             work.shape[:-2] if structured is not None and work.ndim >= 3 else work.shape[:-1]
@@ -686,7 +688,7 @@ class ModelIR:
         checked = self._validate_values(values)
         if checked.is_complex():
             raise TypeError("ModelIR values must use a real numeric tensor dtype.")
-        work = checked.to(torch.float64)
+        work = checked.to(wide_dtype(checked.device))
         with torch.no_grad():
             objective_values = self.objective_values(work)
             objective_finite = torch.isfinite(objective_values)

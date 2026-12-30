@@ -182,7 +182,7 @@ class SparseQUBO:
             raise ValueError(f"Expected {self.num_variables} variables, got {values.shape[-1]}.")
         gradient = self.linear.to(values).expand_as(values).clone()
         if self.num_edges:
-            source, target = self.edge_index
+            source, target = self.edge_index.to(values.device)
             weights = self.edge_weight.to(values)
             source_shape = (1,) * (values.ndim - 1) + (self.num_edges,)
             source_index = source.reshape(source_shape).expand(*values.shape[:-1], -1)

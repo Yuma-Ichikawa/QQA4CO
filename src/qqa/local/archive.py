@@ -9,6 +9,7 @@ import torch
 
 from qqa.callbacks import Callback, CallbackState
 from qqa.gpu.bitpack import pack_binary, packed_hamming_distance
+from qqa.utils import wide_dtype
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,13 +178,18 @@ class HistoricalEliteCallback(Callback):
             distance = (flattened != centre).to(torch.float32).mean(dim=1)
             diverse = torch.argsort(distance, descending=True)[:count]
             selected = torch.unique(torch.cat((quality, diverse)), sorted=False)[: 2 * count]
-            violations = torch.zeros(len(selected), device=solutions.device, dtype=torch.float64)
+            violations = torch.zeros(
+                len(selected), device=solutions.device, dtype=wide_dtype(solutions.device)
+            )
             violation_fn = getattr(state.problem, "constraint_violations", None)
             constraints = tuple(getattr(state.problem, "constraints", ()))
             if callable(violation_fn) and constraints:
                 rows = violation_fn(solutions[selected])
                 violations = torch.stack(
-                    [rows[row.name].to(torch.float64) / float(row.scale) for row in constraints],
+                    [
+                        rows[row.name].to(wide_dtype(solutions.device)) / float(row.scale)
+                        for row in constraints
+                    ],
                     dim=1,
                 ).sum(dim=1)
             self._solutions.append(solutions[selected].detach().clone())

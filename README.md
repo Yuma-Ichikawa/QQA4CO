@@ -90,6 +90,15 @@ print(result.violations.maximum_violation)
 print(result.plan.explain())
 ```
 
+For Max-Cut, Ising and other QUBO models with a time budget, `qqa.search_qubo` runs annealing,
+tabu search and QQA populations in parallel
+([guide](https://yuma-ichikawa.github.io/QQA4CO/how-to/qubo-search/)):
+
+```python
+best = qqa.search_qubo(qqa.MaxCut(graph), budget=10)
+print(-best.objective, best.seconds_to_best)
+```
+
 Legacy research calls such as `qqa.anneal`, `qqa.simulated_annealing`,
 `qqa.population_annealing`, and `qqa.discrete_langevin` remain available.
 New integrations should prefer `solve`, `plan`, and `inspect`.

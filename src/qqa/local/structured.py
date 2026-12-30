@@ -6,6 +6,8 @@ from dataclasses import dataclass
 
 import torch
 
+from qqa.utils import wide_dtype
+
 
 @dataclass(frozen=True, slots=True)
 class StructuredSearchResult:
@@ -101,7 +103,7 @@ def maxcut_fm_search(
     max_passes: int = 20,
 ) -> StructuredSearchResult:
     edges = torch.as_tensor(edge_index, dtype=torch.long)
-    weights = torch.as_tensor(edge_weight, device=edges.device, dtype=torch.float64)
+    weights = torch.as_tensor(edge_weight, device=edges.device, dtype=wide_dtype(edges.device))
     current = torch.as_tensor(partition, device=edges.device).round().clamp(0, 1)
 
     def objective(values: torch.Tensor) -> torch.Tensor:

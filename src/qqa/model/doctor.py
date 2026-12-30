@@ -13,6 +13,7 @@ from qqa.algebraic import AlgebraicModel
 from qqa.model.adapters import algebraic_to_model_ir, problem_to_model_ir
 from qqa.model.capabilities import ModelCapabilityReport, inspect_capabilities
 from qqa.model.ir import ModelIR, QuadraticEdgeFactor, VariableDomain
+from qqa.utils import wide_dtype
 
 
 class DiagnosticSeverity(str, Enum):
@@ -89,7 +90,7 @@ def _coefficient_tensors(model: ModelIR) -> list[torch.Tensor]:
             for name in ("weights", "outputs", "durations", "demands", "supplies"):
                 value = getattr(factor, name, None)
                 if torch.is_tensor(value) and value.numel():
-                    tensors.append(value.detach().to(torch.float64).reshape(-1))
+                    tensors.append(value.detach().to(wide_dtype(value.device)).reshape(-1))
     return tensors
 
 
@@ -102,7 +103,7 @@ def _quadratic_curvature(model: ModelIR) -> tuple[bool | None, float | None]:
         if isinstance(factor, QuadraticEdgeFactor):
             found = True
             left, right = factor.edge_index
-            weights = factor.weights.to(torch.float64)
+            weights = factor.weights.to(wide_dtype(factor.weights.device))
             matrix[left, right] += weights / 2
             matrix[right, left] += weights / 2
     if not found:

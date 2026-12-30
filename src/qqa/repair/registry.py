@@ -8,6 +8,8 @@ from time import perf_counter
 
 import torch
 
+from qqa.utils import wide_dtype
+
 RepairFunction = Callable[..., torch.Tensor]
 
 
@@ -115,8 +117,8 @@ def knapsack_repair(
 ) -> torch.Tensor:
     if values.ndim != 1:
         raise ValueError("knapsack_repair expects one flat candidate.")
-    weights = torch.as_tensor(weights, device=values.device, dtype=torch.float64)
-    profits = torch.as_tensor(profits, device=values.device, dtype=torch.float64)
+    weights = torch.as_tensor(weights, device=values.device, dtype=wide_dtype(values.device))
+    profits = torch.as_tensor(profits, device=values.device, dtype=wide_dtype(values.device))
     if weights.shape != values.shape or profits.shape != values.shape or torch.any(weights <= 0):
         raise ValueError("weights/profits must align with values and weights must be positive.")
     result = values.round().clamp(0, 1).clone()

@@ -661,7 +661,7 @@ def blackbox_optimize(
     require_cuda_if_requested(device)
     compute_device = torch.device(device)
     if surrogate_dtype == "auto":
-        dtype = torch.float32 if compute_device.type == "cuda" else torch.float64
+        dtype = torch.float32 if compute_device.type in {"cuda", "mps"} else torch.float64
     else:
         dtype = torch.float32 if surrogate_dtype == "float32" else torch.float64
     dimension = problem.space.dimension
@@ -728,11 +728,11 @@ def blackbox_optimize(
             raise ValueError("resume_from points do not match this problem's variable space.")
         if resume_from.evaluations >= budget:
             raise ValueError("budget must exceed resume_from.evaluations.")
-        p_obs = resume_from.points.detach().to(device="cpu", dtype=torch.float64).clone()
+        p_obs = resume_from.points.detach().cpu().to(torch.float64).clone()
         problem.space.validate(p_obs)
         x_obs = problem.space.encode(p_obs).to(dtype=dtype)
-        y_obs = resume_from.values.detach().to(device="cpu", dtype=torch.float64).clone()
-        v_obs = resume_from.violations.detach().to(device="cpu", dtype=torch.float64).clone()
+        y_obs = resume_from.values.detach().cpu().to(torch.float64).clone()
+        v_obs = resume_from.violations.detach().cpu().to(torch.float64).clone()
         if resume_from.evaluations != len(p_obs) or y_obs.shape != (len(p_obs),):
             raise ValueError("resume_from observation counts are inconsistent.")
         if v_obs.shape != (len(p_obs), len(problem.constraints)):
