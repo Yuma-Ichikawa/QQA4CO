@@ -82,6 +82,13 @@ contract:
 
 ::: qqa.problems.base
 
+::: qqa.local.search
+    options:
+      members:
+        - search_qubo
+        - QUBOSearchResult
+        - native_available
+
 ::: qqa.problems.qubo
 
 ::: qqa.problems.categorical
