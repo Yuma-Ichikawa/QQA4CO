@@ -29,6 +29,11 @@ def resolve_device(device: str | torch.device) -> str | torch.device:
     return "cpu"
 
 
+def wide_dtype(device: str | torch.device) -> torch.dtype:
+    """Widest floating-point type of a device. Apple's Metal backend has no ``float64``."""
+    return torch.float32 if torch.device(device).type == "mps" else torch.float64
+
+
 def require_cuda_if_requested(device: str | torch.device) -> None:
     """Raise a friendly :class:`RuntimeError` if a CUDA device is requested
     but CUDA is unavailable.

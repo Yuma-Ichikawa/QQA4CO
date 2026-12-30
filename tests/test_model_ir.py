@@ -89,7 +89,7 @@ def test_categorical_model_ir_executes_with_automatic_relaxation():
     )
     result = qqa.solve(model, profile="fast", replicas=8, epochs=10, polish=False)
     assert result.solution.shape == (3, 3)
-    assert torch.equal(result.solution.sum(dim=1), torch.ones(3))
+    assert torch.equal(result.solution.cpu().sum(dim=1), torch.ones(3))
 
 
 def test_permutation_model_ir_repairs_to_a_bijection():
@@ -111,8 +111,8 @@ def test_permutation_model_ir_repairs_to_a_bijection():
         polish=False,
     )
     assert result.solution.shape == (4, 4)
-    assert torch.equal(result.solution.sum(dim=0), torch.ones(4))
-    assert torch.equal(result.solution.sum(dim=1), torch.ones(4))
+    assert torch.equal(result.solution.cpu().sum(dim=0), torch.ones(4))
+    assert torch.equal(result.solution.cpu().sum(dim=1), torch.ones(4))
 
 
 def test_constrained_structured_model_uses_shape_preserving_archive():

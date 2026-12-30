@@ -69,7 +69,7 @@ def _validate_qubo(problem: QUBOProblem) -> torch.Tensor:
         raise TypeError("problem.Q_mat must be a square torch.Tensor.")
     if not torch.isfinite(q_mat).all():
         raise ValueError("problem.Q_mat contains NaN or infinity.")
-    return q_mat.detach().to(device="cpu", dtype=torch.float64)
+    return q_mat.detach().cpu().to(torch.float64)
 
 
 def _rank_unique_starts(

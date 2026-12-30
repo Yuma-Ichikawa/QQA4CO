@@ -11,6 +11,7 @@ from typing import Any
 import torch
 
 from qqa.callbacks import Callback, CallbackState
+from qqa.utils import wide_dtype
 
 
 class EventKind(str, Enum):
@@ -115,7 +116,8 @@ class EventRecorder(Callback):
 
     def on_train_begin(self, state: CallbackState) -> None:
         records = max(1, (state.num_epochs + self.stride - 1) // self.stride + 1)
-        self._buffer = torch.empty((records, 7), device=state.x.device, dtype=torch.float64)
+        dtype = wide_dtype(state.x.device)
+        self._buffer = torch.empty((records, 7), device=state.x.device, dtype=dtype)
         self._records = 0
         self._elapsed = []
         if not any(event.kind is EventKind.SOLVE_STARTED for event in self.events):
@@ -132,16 +134,17 @@ class EventRecorder(Callback):
             self.on_train_begin(state)
         if self._buffer is None:
             raise RuntimeError("Event recorder buffer was not initialized.")
-        best = torch.as_tensor(state.best_obj, device=state.x.device, dtype=torch.float64)
+        device, dtype = self._buffer.device, self._buffer.dtype
+        best = torch.as_tensor(state.best_obj, device=device, dtype=dtype)
         self._buffer[self._records] = torch.stack(
             (
                 best.reshape(-1).amin(),
-                state.losses.detach().to(torch.float64).mean(),
-                state.losses.detach().to(torch.float64).amin(),
-                state.penalties.detach().to(torch.float64).mean(),
-                torch.as_tensor(state.diversity, device=state.x.device, dtype=torch.float64),
-                torch.tensor(float(state.bg), device=state.x.device, dtype=torch.float64),
-                torch.tensor(float(state.epoch), device=state.x.device, dtype=torch.float64),
+                state.losses.detach().to(dtype).mean(),
+                state.losses.detach().to(dtype).amin(),
+                state.penalties.detach().to(dtype).mean(),
+                torch.as_tensor(state.diversity, device=device, dtype=dtype),
+                torch.tensor(float(state.bg), device=device, dtype=dtype),
+                torch.tensor(float(state.epoch), device=device, dtype=dtype),
             )
         )
         self._elapsed.append(max(0.0, perf_counter() - self._started))

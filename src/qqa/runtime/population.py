@@ -9,6 +9,8 @@ from typing import Any
 
 import torch
 
+from qqa.utils import wide_dtype
+
 
 class ReplicaRole(IntEnum):
     CONVEXIFY = 0
@@ -76,11 +78,12 @@ def estimate_convexification_beta(
     dimensions = qubo.num_variables if dimensions is None else int(dimensions)
     if dimensions < 1:
         raise ValueError("dimensions must be positive.")
-    diagonal = torch.zeros(qubo.num_variables, dtype=torch.float64, device=qubo.linear.device)
+    wide = wide_dtype(qubo.linear.device)
+    diagonal = torch.zeros(qubo.num_variables, dtype=wide, device=qubo.linear.device)
     radius = torch.zeros_like(diagonal)
     if qubo.num_edges:
         source, target = qubo.edge_index
-        absolute = qubo.edge_weight.to(torch.float64).abs()
+        absolute = qubo.edge_weight.to(wide).abs()
         radius.scatter_add_(0, source, absolute)
         radius.scatter_add_(0, target, absolute)
     lower_bound = float((diagonal - radius).amin().item())

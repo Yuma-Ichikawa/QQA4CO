@@ -8,6 +8,7 @@ from dataclasses import dataclass
 import torch
 
 from qqa.callbacks import Callback, CallbackState
+from qqa.utils import wide_dtype
 
 
 def normalised_residuals(problem, values: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
@@ -280,7 +281,7 @@ class AdaptiveAugmentedLagrangian:
         residuals, equality = normalised_residuals(problem, values)
         if residuals.shape[1] == 0:
             return
-        detached = residuals.detach().to(dtype=torch.float64)
+        detached = residuals.detach().to(dtype=wide_dtype(residuals.device))
         equality = equality.to(device=detached.device)
         self.multipliers = self.multipliers.to(detached)
         self.rho = self.rho.to(detached)

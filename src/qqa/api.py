@@ -119,6 +119,18 @@ def _resolve_config(
     return SolverConfig.from_mapping({**config.to_dict(), **explicit})
 
 
+def _device_for(model: Any, requested: str) -> str:
+    """Resolve ``"auto"`` without separating a problem from its own tensors.
+
+    Sparse QUBO and compiled models follow the population to any device. Other problem classes
+    keep their data where they were built, so ``"auto"`` has to stay there too.
+    """
+    placed = getattr(model, "device", None)
+    if requested != "auto" or placed is None or getattr(model, "sparse_qubo", None) is not None:
+        return str(resolve_device(requested))
+    return str(placed)
+
+
 def inspect(model: Any) -> ModelInspection:
     """Load if necessary and return solver-independent structural features."""
     return inspect_model(_load_model(model))
@@ -151,7 +163,7 @@ def plan(
         config=config,
         overrides=overrides,
     )
-    resolved = replace(resolved, device=str(resolve_device(resolved.device)))
+    resolved = replace(resolved, device=_device_for(loaded, resolved.device))
     return build_plan(loaded, resolved)
 
 
@@ -424,9 +436,9 @@ def solve(
         config=config,
         overrides=overrides,
     )
-    resolved = replace(resolved, device=str(resolve_device(resolved.device))).resolved()
     context = SolveContext(resolved.budget, started=api_started)
     loaded = _load_model(model)
+    resolved = replace(resolved, device=_device_for(loaded, resolved.device)).resolved()
     fix_seed(resolved.seed)
     torch.use_deterministic_algorithms(resolved.deterministic, warn_only=True)
     from qqa.multiobjective import MultiObjectiveProblem, pareto_anneal

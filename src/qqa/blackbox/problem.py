@@ -163,7 +163,7 @@ class BlackBoxProblem:
             raise ValueError("values must contain at least one point.")
         if isinstance(workers, bool) or not isinstance(workers, int) or workers < 1:
             raise ValueError("workers must be a positive integer.")
-        cpu_values = values.detach().to(device="cpu", dtype=torch.float64)
+        cpu_values = values.detach().cpu().to(torch.float64)
         if workers == 1:
             rows = [self.evaluate_one(row) for row in cpu_values]
         else:
